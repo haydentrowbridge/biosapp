@@ -1,0 +1,24 @@
+{
+  "name": "bios-app",
+  "version": "0.1.0",
+  "description": "Bios - Christian Social Media Platform",
+  "private": true,
+  "workspaces": [
+    "mobile",
+    "backend"
+  ],
+  "scripts": {
+    "mobile": "cd mobile && npm start",
+    "backend": "cd backend && npm run dev",
+    "install:all": "npm install && cd mobile && npm install && cd ../backend && npm install",
+    "clean": "rm -rf node_modules mobile/node_modules backend/node_modules"
+  },
+  "keywords": [
+    "christian",
+    "social-media",
+    "theology",
+    "mobile-app"
+  ],
+  "author": "Bios Team",
+  "license": "UNLICENSED"
+}

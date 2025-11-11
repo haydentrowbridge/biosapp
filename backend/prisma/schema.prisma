@@ -1,0 +1,193 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  CREATOR
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum VideoStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id                String      @id @default(uuid())
+  email             String      @unique
+  password          String
+  firstName         String
+  lastName          String
+  role              UserRole    @default(USER)
+  status            UserStatus  @default(PENDING)
+  bio               String?
+  profileImage      String?
+  denomination      String?
+  credentials       String?     // Theological credentials/education
+  church            String?     // Church affiliation
+
+  // Timestamps
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  lastLogin         DateTime?
+
+  // Relations
+  videos            Video[]
+  likes             Like[]
+  comments          Comment[]
+  views             VideoView[]
+  refreshTokens     RefreshToken[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id          String   @id @default(uuid())
+  token       String   @unique
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+
+  @@map("refresh_tokens")
+}
+
+model Video {
+  id              String        @id @default(uuid())
+  title           String
+  description     String
+  videoUrl        String        // S3 URL or file path
+  thumbnailUrl    String?
+  duration        Int           // Duration in seconds
+  status          VideoStatus   @default(DRAFT)
+
+  // Creator info
+  creatorId       String
+  creator         User          @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  // Metadata for algorithm
+  tags            VideoTag[]
+  topics          String[]      // Array of theological topics
+  scriptureRefs   String[]      // Array of scripture references mentioned
+
+  // Analytics
+  viewCount       Int           @default(0)
+  likeCount       Int           @default(0)
+  commentCount    Int           @default(0)
+
+  // Timestamps
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  publishedAt     DateTime?
+
+  // Relations
+  views           VideoView[]
+  likes           Like[]
+  comments        Comment[]
+
+  @@map("videos")
+}
+
+model VideoTag {
+  id        String   @id @default(uuid())
+  name      String
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([name, videoId])
+  @@map("video_tags")
+}
+
+model VideoView {
+  id              String   @id @default(uuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoId         String
+  video           Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  // Tracking data
+  watchDuration   Int      // Seconds watched
+  completed       Boolean  @default(false)
+  timestamp       DateTime @default(now())
+
+  @@map("video_views")
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, videoId])
+  @@map("likes")
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  videoId   String
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("comments")
+}
+
+model Scripture {
+  id          String   @id @default(uuid())
+  reference   String   @unique  // e.g., "John 3:16"
+  text        String
+  version     String   @default("ESV")
+  book        String
+  chapter     Int
+  verseStart  Int
+  verseEnd    Int?
+  topics      String[] // Related theological topics
+  createdAt   DateTime @default(now())
+
+  @@map("scriptures")
+}
+
+model PrayerPrompt {
+  id          String   @id @default(uuid())
+  title       String
+  content     String
+  category    String   // e.g., "thanksgiving", "intercession", "confession"
+  topics      String[] // Related theological topics
+  createdAt   DateTime @default(now())
+
+  @@map("prayer_prompts")
+}
+
+model TopicKeyword {
+  id          String   @id @default(uuid())
+  topic       String   // e.g., "salvation", "grace", "worship"
+  keywords    String[] // Related keywords for matching
+  createdAt   DateTime @default(now())
+
+  @@unique([topic])
+  @@map("topic_keywords")
+}
